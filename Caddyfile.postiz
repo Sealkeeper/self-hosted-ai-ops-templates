@@ -1,0 +1,4 @@
+{$DOMAIN} {
+    encode gzip zstd
+    reverse_proxy postiz:5000
+}
