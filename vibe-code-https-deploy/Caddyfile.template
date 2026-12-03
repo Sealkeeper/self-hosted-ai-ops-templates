@@ -1,0 +1,44 @@
+# ==============================================================================
+# Vibe-Code Production Caddyfile (Automatic Let's Encrypt HTTPS + Zero Renewal)
+# Supports: Next.js / React / Vue / Vite / FastAPI / Flask / Express / Go
+# Usage: Replace yourdomain.com and 127.0.0.1:3000, then `systemctl reload caddy`
+# ==============================================================================
+
+# --- Option A: Full-stack / Backend Reverse Proxy (Next.js, Node, FastAPI, Docker) ---
+yourdomain.com, www.yourdomain.com {
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        -Server
+    }
+
+    # Redirect www -> apex domain for cleaner SEO
+    @www host www.yourdomain.com
+    redir @www https://yourdomain.com{uri} permanent
+
+    # Proxy API & WebSocket seamlessly (auto-handles Upgrade headers)
+    reverse_proxy 127.0.0.1:3000 {
+        header_up X-Real-IP {remote_host}
+        health_uri /
+        health_interval 30s
+    }
+
+    log {
+        output file /var/log/caddy/yourdomain.access.log {
+            roll_size 20mb
+            roll_keep 5
+        }
+    }
+}
+
+# --- Option B: Pure Static / Vite / React / Vue SPA (Uncomment to use instead) ---
+# static.yourdomain.com {
+#     root * /var/www/app/dist
+#     encode zstd gzip
+#     try_files {path} /index.html
+#     file_server
+# }
